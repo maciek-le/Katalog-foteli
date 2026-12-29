@@ -56,3 +56,9 @@ jobs:
           EOF
           gradle -I "$RUNNER_TEMP/jvm17.gradle" -p "$PROJECT_ROOT" assembleDebug
           echo "APK_PATH=$PROJECT_ROOT/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+      - name: Udostępnij APK do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: Katalog-Foteli-APK
+          path: ${{ env.APK_PATH }}
+          if-no-files-found: error
