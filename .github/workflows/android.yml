@@ -41,13 +41,16 @@ jobs:
           gradle-version: '8.9'
 
       
+      
       - name: Kompilacja
         run: |
           cat > "$RUNNER_TEMP/jvm17.gradle" <<'EOF'
-          allprojects {
-              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-                  sourceCompatibility = "17"
-                  targetCompatibility = "17"
+          gradle.projectsEvaluated {
+              allprojects {
+                  tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                      sourceCompatibility = "17"
+                      targetCompatibility = "17"
+                  }
               }
           }
           EOF
