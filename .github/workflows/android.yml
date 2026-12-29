@@ -1,3 +1,4 @@
+
 name: Buduj APK Katalog Foteli
 
 on:
@@ -5,34 +6,47 @@ on:
   push:
     branches: [ main ]
 
-permissions:
-  contents: read
-  actions: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Pobierz kod
+      - name: Pobierz pliki
         uses: actions/checkout@v4
 
-      - name: Skonfiguruj JDK 17
+      - name: Skonfiguruj JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Skonfiguruj Gradle
+      - name: Rozpakuj projekt
+        run: |
+          ZIP=$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Nie znaleziono pliku ZIP"
+            exit 1
+          fi
+          mkdir source
+          unzip -q "$ZIP" -d source
+          ROOT=$(dirname "$(find source -type f \( -name settings.gradle.kts -o -name settings.gradle \) | head -n 1)")
+          if [ "$ROOT" = "source" ] || [ ! -f "$ROOT/settings.gradle.kts" -a ! -f "$ROOT/settings.gradle" ]; then
+            echo "Nie znaleziono projektu Gradle"
+            exit 1
+          fi
+          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+
+      - name: Buduj APK
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Zbuduj APK
-        run: gradle assembleDebug
+      - name: Kompilacja
+        run: |
+          gradle -p "$PROJECT_ROOT" assembleDebug
+          echo "APK_PATH=$PROJECT_ROOT/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
 
-      - name: Udostępnij APK
+      - name: Pobierz APK
         uses: actions/upload-artifact@v4
         with:
           name: Katalog-Foteli-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          path: ${{ env.APK_PATH }}
